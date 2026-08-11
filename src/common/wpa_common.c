@@ -21,6 +21,8 @@
 #include "defs.h"
 #include "wpa_common.h"
 
+#include <zephyr/sys/printk.h>
+
 
 static unsigned int wpa_kck_len(int akmp, size_t pmk_len)
 {
@@ -562,6 +564,19 @@ int wpa_pmk_to_ptk(const u8 *pmk, size_t pmk_len, const char *label,
 	if (z && z_len)
 		wpa_hexdump_key(MSG_DEBUG, "WPA: Z.x", z, z_len);
 	wpa_hexdump_key(MSG_DEBUG, "WPA: PMK", pmk, pmk_len);
+	{
+		/* Unconditional PMK dump, independent of wpa_debug_level /
+		 * CONFIG_WIFI_NM_WPA_SUPPLICANT_DEBUG_LEVEL and
+		 * wpa_debug_show_keys, for offline decryption of sniffer
+		 * captures.
+		 */
+		size_t pmk_i;
+
+		printk("WPA: PMK (forced) - hexdump(len=%zu):", pmk_len);
+		for (pmk_i = 0; pmk_i < pmk_len; pmk_i++)
+			printk(" %02x", pmk[pmk_i]);
+		printk("\n");
+	}
 	wpa_hexdump_key(MSG_DEBUG, "WPA: PTK", tmp, ptk_len);
 
 	os_memcpy(ptk->kck, tmp, ptk->kck_len);
